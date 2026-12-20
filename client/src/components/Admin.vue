@@ -85,6 +85,7 @@ export default {
     notify(message) { this.toast = message; clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => {this.toast = '';},3200); },
     changeTab(tab) { this.tab = tab; this.refresh(); },
     refresh() { if (this.tab === 'orders') this.loadOrders(); else this.loadMenu(); },
+    // При догрузке пропускаем уже показанные заказы. При обновлении читаем с начала.
     async loadOrders(append = false) {
       if (this.loading) return;
       this.loading = true; this.error = '';
@@ -104,6 +105,7 @@ export default {
       catch (error) { this.error = error.message; }
       finally { this.loading = false; }
     },
+    // PATCH меняет только статус. Допустимость перехода проверяет сервер.
     async setStatus(order,status) {
       if (this.saving) return;
       this.saving = true; this.error = '';
@@ -114,12 +116,14 @@ export default {
     askCancel(order) {
       if (window.confirm(`Отменить заказ № ${order.id}?`)) this.setStatus(order, 'cancelled');
     },
+    // Копируем поля в форму, чтобы список меню менялся только после сохранения.
     editPizza(pizza = null) {
       this.editingId = pizza ? pizza.id : null;
       if (pizza) { const {id,...fields} = pizza; this.form = {...fields}; }
       else this.form = emptyPizza();
       this.formError = ''; this.$refs.editor.open();
     },
+    // ID пиццы определяет, создаём мы новую запись или обновляем существующую.
     async savePizza() {
       if (this.saving) return;
       this.saving = true; this.formError = '';

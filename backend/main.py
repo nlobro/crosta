@@ -11,6 +11,7 @@ from .models import Order, OrderItem, Pizza
 from .schemas import Category, OrderCreate, OrderResponse, OrderStatus, PizzaCreate, PizzaResponse, StatusUpdate
 from .seed import seed_menu
 
+# По текущему статусу заказа находим разрешённые следующие шаги.
 STATUS_TRANSITIONS = {
     "new": {"cooking", "cancelled"},
     "cooking": {"ready", "cancelled"},
@@ -22,6 +23,7 @@ STATUS_TRANSITIONS = {
 
 @asynccontextmanager
 async def lifespan(app):
+    # До первого запроса готовим таблицы и добавляем меню, если оно пустое.
     Base.metadata.create_all(bind=engine)
     upgrade_database()
     with SessionLocal() as db:
@@ -44,6 +46,7 @@ def find_pizza(pizza_id, db):
 
 
 def find_available_pizza(pizza_id, db):
+    # Скрытая пицца остаётся в базе для старых заказов, но заказать её уже нельзя.
     pizza = find_pizza(pizza_id, db)
     if not pizza.active:
         raise HTTPException(409, f"{pizza.name} сейчас нет в меню. Обновите страницу.")
@@ -72,6 +75,7 @@ def get_pizzas(
     db: Session = Depends(get_db),
 ):
     query = db.query(Pizza)
+    # Витрина запрашивает активное меню. Админка может включить скрытые позиции.
     if not include_hidden:
         query = query.filter(Pizza.active.is_(True))
     if category is not None:
@@ -91,6 +95,7 @@ def get_pizza(pizza_id: int, db: Session = Depends(get_db)):
 
 @app.post("/api/pizzas", response_model=PizzaResponse, status_code=201, tags=["Меню"])
 def create_pizza(data: PizzaCreate, db: Session = Depends(get_db)):
+    # Передаём проверенные поля формы в модель, которую SQLAlchemy запишет в базу.
     pizza = Pizza(**data.model_dump())
     db.add(pizza)
     db.commit()
@@ -100,6 +105,7 @@ def create_pizza(data: PizzaCreate, db: Session = Depends(get_db)):
 
 @app.put("/api/pizzas/{pizza_id}", response_model=PizzaResponse, tags=["Меню"])
 def update_pizza(pizza_id: int, data: PizzaCreate, db: Session = Depends(get_db)):
+    # PUT принимает всю форму с тремя ценами и обновляет пиццу по её ID.
     pizza = find_pizza(pizza_id, db)
     pizza.name = data.name
     pizza.description = data.description
@@ -126,6 +132,7 @@ def hide_pizza(pizza_id: int, db: Session = Depends(get_db)):
 
 @app.post("/api/orders", response_model=OrderResponse, status_code=201, tags=["Заказы"])
 def create_order(data: OrderCreate, db: Session = Depends(get_db)):
+    # Pydantic уже проверил поля JSON. Здесь проверяем правила всего заказа.
     digits = sum(char.isdigit() for char in data.phone)
     if not 10 <= digits <= 15:
         raise HTTPException(422, "В телефоне должно быть от 10 до 15 цифр")
@@ -158,6 +165,7 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db)):
             size=item.size, quantity=item.quantity, unit_price=unit_price,
         ))
         order.total += unit_price * item.quantity
+    # После проверки всех позиций одним commit сохраняем заказ и его состав.
     db.add(order)
     db.commit()
     db.refresh(order)
@@ -171,6 +179,7 @@ def get_orders(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
+    # Загружаем позиции сразу для всей страницы заказов.
     query = db.query(Order).options(selectinload(Order.items))
     if status is not None:
         query = query.filter(Order.status == status)
@@ -185,6 +194,7 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 @app.patch("/api/orders/{order_id}/status", response_model=OrderResponse, tags=["Заказы"])
 def update_status(order_id: int, data: StatusUpdate, db: Session = Depends(get_db)):
     order = find_order(order_id, db)
+    # Повтор того же статуса допустим. Новый статус проверяем по таблице переходов.
     if data.status != order.status and data.status not in STATUS_TRANSITIONS[order.status]:
         raise HTTPException(409, "Такой переход статуса недоступен")
     order.status = data.status

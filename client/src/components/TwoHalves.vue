@@ -38,6 +38,7 @@ export default {
   },
   computed: {
     left() { return this.pizzas.find(pizza => pizza.id === this.leftId) || this.pizzas[0]; },
+    // Если выбранный правый вкус недоступен, берём другой вкус из меню.
     right() {
       return this.pizzas.find(pizza => pizza.id === this.rightId && pizza.id !== this.left.id)
         || this.pizzas.find(pizza => pizza.id !== this.left.id);

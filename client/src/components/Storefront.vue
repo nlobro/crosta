@@ -88,6 +88,7 @@ import PizzaHalvesImage from './PizzaHalvesImage.vue';
 import TwoHalves from './TwoHalves.vue';
 import { api, money, pizzaPrice, readSaved, saveLocal, STATUS_LABELS } from '../api';
 
+// Ключ отличает позиции по вкусам и размеру, даже если название одинаковое.
 function cartKey(item) {
   return [item.pizza_id, item.second_pizza_id ?? '', item.size].join('-');
 }
@@ -109,6 +110,7 @@ export default {
     };
   },
   computed: {
+    // Каталог уже загружен, поэтому поиск и фильтры работают с массивом в браузере.
     visiblePizzas() {
       const text = this.search.trim().toLowerCase();
       return this.catalog.filter(pizza => {
@@ -129,6 +131,7 @@ export default {
       return !this.menuError && this.selectedFilter === 'all' && this.catalog.length >= 2
         && ('две половинки'.includes(query) || 'двойная пицца'.includes(query));
     },
+    // По ID из корзины подставляем названия, фото и цены из меню для экрана.
     cartRows() {
       return this.cart.map(item => {
         const pizza = this.catalog.find(pizza => pizza.id === item.pizza_id);
@@ -144,6 +147,7 @@ export default {
     cartCount() { return this.cart.reduce((sum,item) => sum + item.quantity, 0); },
     total() { return this.cartRows.reduce((sum,item) => sum + item.unitPrice * item.quantity, 0); },
   },
+  // deep позволяет сохранить корзину и при изменении количества внутри позиции.
   watch: { cart: { deep: true, handler(value) { saveLocal('crosta-cart', value); } } },
   mounted() { this.loadCatalog(); },
   beforeUnmount() { clearTimeout(this.toastTimer); },
@@ -187,6 +191,7 @@ export default {
       if (!this.cart.length) this.$nextTick(() => this.$refs.cart.$el.querySelector('.icon-button').focus());
     },
     openCheckout() { this.orderError = ''; this.$refs.cart.close(); this.$refs.checkout.open(); },
+    // Отправляем один заказ за раз. Номер и итог берём из ответа API.
     async submitOrder() {
       if (this.submitting || !this.cart.length) return;
       this.submitting = true; this.orderError = '';
@@ -204,6 +209,7 @@ export default {
       finally { this.submitting = false; }
     },
     openTracking() { this.$refs.tracking.open(); if (this.orderNumber) this.loadOrder(); },
+    // Покупатель запрашивает актуальный статус по номеру заказа.
     async loadOrder() {
       if (!this.orderNumber || this.trackingLoading) return;
       this.trackingLoading = true; this.trackError = ''; this.orderCreated = false;

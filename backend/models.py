@@ -21,6 +21,7 @@ class Pizza(Base):
     image = Column(String(80), nullable=False)
     active = Column(Boolean, nullable=False, default=True)
 
+    # Схема запроса допускает три размера, поэтому последняя ветка относится к 35 см.
     def price_for_size(self, size):
         if size == 25:
             return self.price
@@ -41,6 +42,7 @@ class Order(Base):
     status = Column(String(20), nullable=False, default="new")
     total = Column(Integer, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    # Связь позволяет получить все позиции заказа через order.items.
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
 

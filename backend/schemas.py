@@ -22,11 +22,13 @@ class PizzaCreate(BaseModel):
     active: bool = True
 
 
+# Для ответа добавляем ID и читаем поля из объекта SQLAlchemy.
 class PizzaResponse(PizzaCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
 
 
+# В позиции запроса клиент передаёт выбранные вкусы, размер и количество.
 class OrderItemCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     pizza_id: int = Field(gt=0, strict=True)
@@ -45,6 +47,7 @@ class OrderCreate(BaseModel):
     items: list[OrderItemCreate] = Field(min_length=1, max_length=20)
 
 
+# В ответе появляются название и цена позиции, сохранённые при покупке.
 class OrderItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     pizza_id: int

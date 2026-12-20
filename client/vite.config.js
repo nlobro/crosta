@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // При разработке Vite передаёт запросы API локальному FastAPI.
     proxy: { '/api': backend, '/docs': backend, '/openapi.json': backend },
   },
   build: {
